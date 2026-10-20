@@ -11,7 +11,7 @@ executar_motor_atuarial(
     "mifebpc"),
   caminho_estoque = system.file("extdata", "bpc_historico_agregado_quadrantes.csv",
     package = "mifebpc"),
-  estoques_ancora = c(`87` = 3781500, `88` = 2740755),
+  estoques_ancora = c(`87` = 3846624, `88` = 2774370),
   ano_tabua = 2025L,
   peso_pcd = NULL,
   mes_ref_estoque = NULL
