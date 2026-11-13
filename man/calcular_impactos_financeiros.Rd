@@ -34,3 +34,19 @@ pois não possui ano anterior para base de comparação incremental.
 \code{(Entrada_Adm + Entrada_Jud) * (max(TMC_Adm - 1, 0) + max(TMC_Jud - 1, 0))}.
 }
 }
+\examples{
+# Base macro sintética (sem internet), no período do histórico da fila
+dt_macro <- data.frame(
+  Data = seq(as.Date("2023-01-01"), as.Date("2026-09-01"), by = "month"),
+  ipca = rep(c(0.3, 0.5, 0.4), 15),
+  taxa_desemprego = rep(c(7.5, 7.0, 6.5), 15),
+  pop_idosa = 32e6,
+  taxa_informalidade = 38
+)
+df_fila <- projetar_fila_bpc(dt_macro = dt_macro, horizonte_meses = 6L)
+df_atuarial <- executar_motor_atuarial(df_final_engine = df_fila)
+
+res <- calcular_impactos_financeiros(df_atuarial)
+head(res$resumo_mensal)
+res$impactos_var
+}

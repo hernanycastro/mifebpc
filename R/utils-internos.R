@@ -1,23 +1,7 @@
 # Funcoes internas (nao exportadas)
-
-# Declaração de variáveis globais para evitar notas no R CMD check (Non-Standard Evaluation do dplyr)
-if (getRversion() >= "2.15.1") {
-  utils::globalVariables(c(
-    "Volume_Fisico_Equivalente",
-    "Impacto_Variacao_Fisico",
-    "Impacto_Variacao_SM",
-    "Custo_Total",
-    "Volume_Fisico_Real",
-    "Ano",
-    "SM",
-    "Data",
-    "especie",
-    "Entrada_Adm",
-    "Entrada_Jud",
-    "TMC_Adm_Meses",
-    "TMC_Jud_Meses"
-  ))
-}
+#
+# A declaracao de utils::globalVariables() fica em um unico lugar:
+# R/mifebpc-package.R.
 
 # Normaliza qualquer data (Date ou POSIXct) para o primeiro dia do mes.
 # Garante que series do BCB, Excel e CSV sejam cruzadas pela mesma chave.

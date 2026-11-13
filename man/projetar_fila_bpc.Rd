@@ -5,24 +5,31 @@
 \title{Projeta a Fila do BPC}
 \usage{
 projetar_fila_bpc(
+  dt_macro,
   caminho_fila = system.file("extdata", "bpc_historico_fila_processado.xlsx", package =
     "mifebpc"),
-  dt_macro,
   horizonte_meses = 60L,
   data_inicio_projecao = NULL,
+  janela_historica_tmc = 12L,
   semente = 42L
 )
 }
 \arguments{
-\item{caminho_fila}{Caminho para o arquivo Excel do histórico de fila
-processado.}
-
 \item{dt_macro}{Data frame com os dados macroeconômicos, como o retornado por
 \code{\link[=obter_dados_macro]{obter_dados_macro()}}.}
 
+\item{caminho_fila}{Caminho para o arquivo Excel do histórico de fila
+processado. Por padrão, usa o histórico incluído no pacote.}
+
 \item{horizonte_meses}{Número de meses a projetar (padrão 60).}
 
-\item{data_inicio_projecao}{Data de início da projeção (opcional).}
+\item{data_inicio_projecao}{Data de início da projeção (opcional, formato
+"AAAA-MM-DD"). Quando informada, o histórico da fila é truncado no mês
+anterior a essa data. Se \code{NULL} (padrão), a projeção começa no mês
+seguinte ao último mês do histórico.}
+
+\item{janela_historica_tmc}{Número de meses históricos considerados para a
+média do TMC (padrão 12L).}
 
 \item{semente}{Semente para reprodutibilidade.}
 }
@@ -41,9 +48,8 @@ concessões judiciais e o tempo médio de concessão (TMC).
 \item \strong{Concessões} (\verb{Deferidos_*} e \verb{judicial_*}): random forest treinado
 com as variáveis macroeconômicas (\code{ipca}, \code{taxa_desemprego}, \code{pop_idosa},
 \code{taxa_informalidade}).
-\item \strong{TMC}: média dos últimos 12 meses com oscilação senoidal e ruído
-aleatório proporcionais ao desvio-padrão (não é um modelo estatístico) e
-truncado em zero.
+\item \strong{TMC}: média dos últimos meses (definida pelo parâmetro \code{janela_historica_tmc})
+com oscilação senoidal e ruído aleatório proporcionais ao desvio-padrão e truncado em zero.
 \item As variáveis macro futuras são mantidas no último valor observado
 (\code{pop_idosa} e \code{taxa_informalidade} crescem a passos fixos). Como o
 random forest não extrapola, a projeção tende a ser quase constante.
@@ -52,8 +58,14 @@ aleatórios da sessão do usuário.
 }
 }
 \examples{
-\donttest{
-dt_macro <- obter_dados_macro()
-df_fila <- projetar_fila_bpc(dt_macro = dt_macro)
-}
+# Base macro sintética (sem internet), no período do histórico da fila
+dt_macro <- data.frame(
+  Data = seq(as.Date("2023-01-01"), as.Date("2026-09-01"), by = "month"),
+  ipca = rep(c(0.3, 0.5, 0.4), 15),
+  taxa_desemprego = rep(c(7.5, 7.0, 6.5), 15),
+  pop_idosa = 32e6,
+  taxa_informalidade = 38
+)
+df_fila <- projetar_fila_bpc(dt_macro = dt_macro, horizonte_meses = 6L)
+head(df_fila)
 }

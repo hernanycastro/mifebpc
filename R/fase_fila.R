@@ -5,81 +5,97 @@
 #'
 #' @details
 #' \itemize{
-#'   \item **Concessões** (`Deferidos_*` e `judicial_*`): random forest treinado
-#'     com as variáveis macroeconômicas (`ipca`, `taxa_desemprego`, `pop_idosa`,
-#'     `taxa_informalidade`).
-#'   \item **TMC**: média dos últimos 12 meses com oscilação senoidal e ruído
-#'     aleatório proporcionais ao desvio-padrão (não é um modelo estatístico) e
-#'     truncado em zero.
-#'   \item As variáveis macro futuras são mantidas no último valor observado
-#'     (`pop_idosa` e `taxa_informalidade` crescem a passos fixos). Como o
-#'     random forest não extrapola, a projeção tende a ser quase constante.
-#'   \item A semente é aplicada localmente e não altera o gerador de números
-#'     aleatórios da sessão do usuário.
+#'    \item **Concessões** (`Deferidos_*` e `judicial_*`): random forest treinado
+#'      com as variáveis macroeconômicas (`ipca`, `taxa_desemprego`, `pop_idosa`,
+#'      `taxa_informalidade`).
+#'    \item **TMC**: média dos últimos meses (definida pelo parâmetro `janela_historica_tmc`)
+#'      com oscilação senoidal e ruído aleatório proporcionais ao desvio-padrão e truncado em zero.
+#'    \item As variáveis macro futuras são mantidas no último valor observado
+#'      (`pop_idosa` e `taxa_informalidade` crescem a passos fixos). Como o
+#'      random forest não extrapola, a projeção tende a ser quase constante.
+#'    \item A semente é aplicada localmente e não altera o gerador de números
+#'      aleatórios da sessão do usuário.
 #' }
 #'
-#' @param caminho_fila Caminho para o arquivo Excel do histórico de fila
-#'   processado.
 #' @param dt_macro Data frame com os dados macroeconômicos, como o retornado por
-#'   [obter_dados_macro()].
+#'    [obter_dados_macro()].
+#' @param caminho_fila Caminho para o arquivo Excel do histórico de fila
+#'    processado. Por padrão, usa o histórico incluído no pacote.
 #' @param horizonte_meses Número de meses a projetar (padrão 60).
-#' @param data_inicio_projecao Data de início da projeção (opcional).
+#' @param data_inicio_projecao Data de início da projeção (opcional, formato
+#'    "AAAA-MM-DD"). Quando informada, o histórico da fila é truncado no mês
+#'    anterior a essa data. Se `NULL` (padrão), a projeção começa no mês
+#'    seguinte ao último mês do histórico.
+#' @param janela_historica_tmc Número de meses históricos considerados para a
+#'    média do TMC (padrão 12L).
 #' @param semente Semente para reprodutibilidade.
 #' @return Um tibble com `Data`, as concessões por espécie (`Con_Adm_PCD`,
-#'   `Con_Adm_IDOSO`, `Con_Jud_PCD`, `Con_Jud_IDOSO`), os totais (`Proj_Con_Adm`,
-#'   `Proj_Con_Jud`) e os TMC em dias (`TMC_Adm_PCD`, `TMC_Adm_IDOSO`,
-#'   `TMC_Jud_PCD`, `TMC_Jud_IDOSO`).
+#'    `Con_Adm_IDOSO`, `Con_Jud_PCD`, `Con_Jud_IDOSO`), os totais (`Proj_Con_Adm`,
+#'    `Proj_Con_Jud`) e os TMC em dias (`TMC_Adm_PCD`, `TMC_Adm_IDOSO`,
+#'    `TMC_Jud_PCD`, `TMC_Jud_IDOSO`).
 #' @examples
-#' \donttest{
-#' dt_macro <- obter_dados_macro()
-#' df_fila <- projetar_fila_bpc(dt_macro = dt_macro)
-#' }
+#' # Base macro sintética (sem internet), no período do histórico da fila
+#' dt_macro <- data.frame(
+#'   Data = seq(as.Date("2023-01-01"), as.Date("2026-09-01"), by = "month"),
+#'   ipca = rep(c(0.3, 0.5, 0.4), 15),
+#'   taxa_desemprego = rep(c(7.5, 7.0, 6.5), 15),
+#'   pop_idosa = 32e6,
+#'   taxa_informalidade = 38
+#' )
+#' df_fila <- projetar_fila_bpc(dt_macro = dt_macro, horizonte_meses = 6L)
+#' head(df_fila)
 #' @export
 projetar_fila_bpc <- function(
+    dt_macro,
     caminho_fila = system.file("extdata", "bpc_historico_fila_processado.xlsx",
                                package = "mifebpc"),
-    dt_macro,
-    horizonte_meses = 60L, # O utilizador pode alterar para 12L, 24L, etc.
+    horizonte_meses = 60L,
     data_inicio_projecao = NULL,
+    janela_historica_tmc = 12L,
     semente = 42L
 ) {
   message("--- [FASE 1-3] Modelando e projetando a fila do BPC ---")
-
+  
   if (missing(dt_macro) || is.null(dt_macro) || !is.data.frame(dt_macro)) {
     stop("O objeto dt_macro nao foi fornecido ou e invalido.", call. = FALSE)
   }
   .checar_arquivo(caminho_fila,
                   "historico da fila (bpc_historico_fila_processado.xlsx)")
-
+  
   horizonte_meses <- as.integer(horizonte_meses)
   if (length(horizonte_meses) != 1L || is.na(horizonte_meses) ||
       horizonte_meses < 1L) {
     stop("'horizonte_meses' deve ser um inteiro positivo.", call. = FALSE)
   }
-
+  
+  janela_historica_tmc <- as.integer(janela_historica_tmc)
+  if (length(janela_historica_tmc) != 1L || is.na(janela_historica_tmc) ||
+      janela_historica_tmc < 1L) {
+    stop("'janela_historica_tmc' deve ser um inteiro positivo.", call. = FALSE)
+  }
+  
   vars_macro <- c("ipca", "taxa_desemprego", "pop_idosa",
                   "taxa_informalidade")
   .checar_colunas(dt_macro, c("Data", vars_macro), "dt_macro")
-
+  
   # --- Histórico da fila ---
   dt_fila <- readxl::read_excel(caminho_fila, sheet = 1)
   names(dt_fila) <- trimws(names(dt_fila))
   .checar_colunas(dt_fila, "mes_index", "historico da fila")
   dt_fila$data_mife <- .inicio_mes(dt_fila$mes_index)
-
-  # SE O UTILIZADOR INFORMOU UMA DATA DE CORTE (ex: "2027-01-01")
+  
   if (!is.null(data_inicio_projecao)) {
-    data_corte <- as.Date(data_inicio_projecao) - months(1) # O último mês de histórico real permitido
+    data_corte <- seq(as.Date(data_inicio_projecao), by = "-1 month",
+                      length.out = 2L)[2L]
     dt_fila <- dt_fila %>% dplyr::filter(data_mife <= data_corte)
   }
-
-  # Restante da rotina continua igual, detetando automaticamente a última data disponível
+  
   df_macro_hist <- dt_macro %>%
     tibble::as_tibble() %>%
     dplyr::mutate(data_mife = .inicio_mes(Data)) %>%
     dplyr::distinct(data_mife, .keep_all = TRUE) %>%
     dplyr::select(data_mife, dplyr::all_of(vars_macro))
-
+  
   df_modelagem <- dt_fila %>%
     dplyr::left_join(df_macro_hist, by = "data_mife") %>%
     dplyr::arrange(data_mife) %>%
@@ -88,18 +104,16 @@ projetar_fila_bpc <- function(
       ~ zoo::na.locf(.x, na.rm = FALSE)
     )) %>%
     dplyr::filter(!is.na(ipca))
-
+  
+  # Checagem antes do max(): com historico vazio, max() devolveria -Inf.
+  if (nrow(df_modelagem) < max(12L, janela_historica_tmc)) {
+    stop("Historico insuficiente para a janela especificada (",
+         nrow(df_modelagem), " meses disponiveis).", call. = FALSE)
+  }
+  
   ultima_data <- max(df_modelagem$data_mife)
   message("Data maxima de treino/historico considerada: ", format(ultima_data))
-
-  datas_futuras <- seq.Date(ultima_data, by = "month",
-                            length.out = horizonte_meses + 1L)[-1L]
-
-  if (nrow(df_modelagem) < 12L) {
-    stop("Historico insuficiente apos cruzar fila e dados macro (",
-         nrow(df_modelagem), " meses; minimo de 12).", call. = FALSE)
-  }
-
+  
   nomes_saida <- c(
     "Deferidos_BPC_PCD"     = "Deferidos_BPC_PCD",
     "Deferidos_BPC_IDOSO"   = "Deferidos_BPC_IDOSO",
@@ -111,20 +125,16 @@ projetar_fila_bpc <- function(
     "TMC_judicialIDOSO"     = "TMC_Jud_IDOSO"
   )
   .checar_colunas(df_modelagem, names(nomes_saida), "historico da fila")
-
-  # --- Macro futura com base no horizonte informado ---
-  ultima_data <- max(df_modelagem$data_mife)
-  message("Data maxima detectada: ", format(ultima_data))
-
+  
   datas_futuras <- seq.Date(ultima_data, by = "month",
                             length.out = horizonte_meses + 1L)[-1L]
-
+  
   ultimo <- vapply(
     vars_macro,
     function(v) utils::tail(stats::na.omit(df_modelagem[[v]]), 1L),
     numeric(1)
   )
-
+  
   df_macro_futuro <- tibble::tibble(
     Data               = datas_futuras,
     ipca               = ultimo[["ipca"]],
@@ -134,24 +144,24 @@ projetar_fila_bpc <- function(
     taxa_informalidade = seq(ultimo[["taxa_informalidade"]], by = 0.01,
                              length.out = horizonte_meses)
   )
-
-  # --- Projeção com base no horizonte dinâmico ---
+  
   lista_projecoes <- withr::with_seed(semente, {
     saida <- list()
-
+    
     for (m in names(nomes_saida)) {
       nome_chave <- nomes_saida[[m]]
-
+      
       if (grepl("^TMC", m)) {
-        historico <- utils::tail(stats::na.omit(df_modelagem[[m]]), 12L)
+        # Utiliza o argumento dinâmico em vez de fixar 12L
+        historico <- utils::tail(stats::na.omit(df_modelagem[[m]]), janela_historica_tmc)
         media_base <- mean(historico)
         desvio <- stats::sd(historico)
         if (!is.finite(desvio) || desvio == 0) desvio <- 1.5
-
+        
         proj <- media_base +
           sin(seq_len(horizonte_meses)) * (desvio * 0.8) +
           stats::rnorm(horizonte_meses, mean = 0, sd = desvio * 0.2)
-
+        
         saida[[nome_chave]] <- pmax(proj, 0)
       } else {
         df_treino <- stats::na.omit(
@@ -161,13 +171,13 @@ projetar_fila_bpc <- function(
           stop("Poucas observacoes completas para modelar '", m, "'.",
                call. = FALSE)
         }
-
+        
         modelo <- randomForest::randomForest(
           x = df_treino[, vars_macro, drop = FALSE],
           y = as.numeric(df_treino[[m]]),
           ntree = 500
         )
-
+        
         x_futuro <- as.data.frame(df_macro_futuro[, vars_macro, drop = FALSE])
         saida[[nome_chave]] <- as.numeric(stats::predict(modelo,
                                                          newdata = x_futuro))
@@ -175,9 +185,9 @@ projetar_fila_bpc <- function(
     }
     saida
   })
-
+  
   p <- lista_projecoes
-
+  
   tibble::tibble(
     Data          = datas_futuras,
     Con_Adm_PCD   = p$Deferidos_BPC_PCD,

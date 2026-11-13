@@ -2,8 +2,9 @@
 #'
 #' Reproduz, a partir do fluxo atuarial mensal, as abas do relatório em Excel
 #' `Estoque_Mensal_Detalhado`, `Planilha1`, `resumo_detalhes` e `resumo`.
-#' A aba `resumo_financeiro` (que depende de valores executados, não
-#' disponíveis no pacote) não está incluída.
+#' A aba `resumo_financeiro` (que depende de valores executados) não está
+#' incluída; os valores executados podem ser consultados com
+#' [consultar_valores_executados()].
 #'
 #' @details
 #' Fórmulas (todas por espécie PCD/Idoso; BPC = PCD + Idoso):
@@ -46,16 +47,22 @@
 #'   `planilha1`, `resumo_detalhes`, `resumo_fisico_financeiro` e
 #'   `resumo_entradas_saidas` (os dois blocos da aba `resumo`).
 #' @examples
-#' \donttest{
-#' dt_macro <- obter_dados_macro()
-#' df_fila <- projetar_fila_bpc(dt_macro = dt_macro)
-#' df_atuarial <- executar_motor_atuarial(df_fila)
+#' # Base macro sintética (sem internet), no período do histórico da fila
+#' dt_macro <- data.frame(
+#'   Data = seq(as.Date("2023-01-01"), as.Date("2026-09-01"), by = "month"),
+#'   ipca = rep(c(0.3, 0.5, 0.4), 15),
+#'   taxa_desemprego = rep(c(7.5, 7.0, 6.5), 15),
+#'   pop_idosa = 32e6,
+#'   taxa_informalidade = 38
+#' )
+#' df_fila <- projetar_fila_bpc(dt_macro = dt_macro, horizonte_meses = 6L)
+#' df_atuarial <- executar_motor_atuarial(df_final_engine = df_fila)
+#'
 #' rel <- gerar_relatorio_atuarial(
 #'   df_atuarial,
 #'   caminho_xlsx = tempfile(fileext = ".xlsx")
 #' )
 #' rel$resumo_fisico_financeiro
-#' }
 #' @export
 gerar_relatorio_atuarial <- function(
     df_fluxo_detalhado,
@@ -68,7 +75,7 @@ gerar_relatorio_atuarial <- function(
     caminho_xlsx = NULL
 ) {
   message("--- [FASE 5] Gerando relatorio atuarial ---")
-
+  
   # --- Validacoes -----------------------------------------------------------
   if (missing(df_fluxo_detalhado) || !is.data.frame(df_fluxo_detalhado)) {
     stop("'df_fluxo_detalhado' deve ser o resultado de executar_motor_atuarial().",
@@ -81,14 +88,14 @@ gerar_relatorio_atuarial <- function(
   if (!is.numeric(ic) || length(ic) != 1L || is.na(ic) || ic < 0 || ic >= 1) {
     stop("'ic' deve ser um numero em [0, 1).", call. = FALSE)
   }
-
+  
   variaveis <- c("Estoque_Ativo", "Entrada_Adm", "Entrada_Jud",
                  "TMC_Adm_Meses", "TMC_Jud_Meses", "Saida_Obito",
                  "Saida_Revisao", "Saida_Residual")
   .checar_colunas(df_fluxo_detalhado, c("Data", "especie", variaveis),
                   "df_fluxo_detalhado")
   .checar_colunas(tabela_sm, c("Ano", "SM"), "tabela_sm")
-
+  
   if (!all(c("PCD", "IDOSO") %in% df_fluxo_detalhado$especie)) {
     stop("'especie' deve conter os valores 'PCD' e 'IDOSO'.", call. = FALSE)
   }
@@ -97,13 +104,13 @@ gerar_relatorio_atuarial <- function(
     stop("Ha mais de uma linha por Data e especie em 'df_fluxo_detalhado'.",
          call. = FALSE)
   }
-
+  
   # --- 1. Estoque_Mensal_Detalhado (formato largo) ---------------------------
   cols_ordem <- c(
     "Data",
     as.vector(rbind(paste0(variaveis, "_PCD"), paste0(variaveis, "_IDOSO")))
   )
-
+  
   largo <- tidyr::pivot_wider(
     tibble::as_tibble(df_fluxo_detalhado[, c("Data", "especie", variaveis)]),
     id_cols = "Data",
@@ -111,11 +118,11 @@ gerar_relatorio_atuarial <- function(
     values_from = dplyr::all_of(variaveis)
   )
   e <- as.data.frame(largo[order(largo$Data), cols_ordem])
-
+  
   e$Total_fisico_PCD   <- e$Estoque_Ativo_PCD
   e$Total_fisico_Idoso <- e$Estoque_Ativo_IDOSO
   e$Total_fisico_BPC   <- e$Estoque_Ativo_PCD + e$Estoque_Ativo_IDOSO
-
+  
   # --- Salario minimo por mes -------------------------------------------------
   anos <- as.integer(format(e$Data, "%Y"))
   sm <- as.numeric(tabela_sm$SM[match(anos, tabela_sm$Ano)])
@@ -128,7 +135,7 @@ gerar_relatorio_atuarial <- function(
       call. = FALSE
     )
   }
-
+  
   # --- 2. Planilha1 (mensal) --------------------------------------------------
   fin_m <- .calcular_financeiro(
     adm_pcd = e$Entrada_Adm_PCD, adm_ido = e$Entrada_Adm_IDOSO,
@@ -138,7 +145,7 @@ gerar_relatorio_atuarial <- function(
     fis_pcd = e$Total_fisico_PCD, fis_ido = e$Total_fisico_Idoso,
     sm = sm, taxa_juros = taxa_juros, ic = ic
   )
-
+  
   fisico_m <- data.frame(
     Data = e$Data,
     Estoque_PCD = e$Estoque_Ativo_PCD,
@@ -155,7 +162,7 @@ gerar_relatorio_atuarial <- function(
     Total_Idoso_superior = fin_m$Total_Idoso * (1 + ic)
   )
   planilha1 <- tibble::as_tibble(cbind(fisico_m, fin_m, superior_m))
-
+  
   # --- 3. resumo_detalhes (anual) --------------------------------------------
   anos_u <- sort(unique(anos))
   agregar <- function(coluna, f) {
@@ -165,7 +172,7 @@ gerar_relatorio_atuarial <- function(
   media  <- function(coluna) agregar(coluna, mean)
   ultimo <- function(coluna) agregar(coluna, function(x) x[length(x)])
   sm_a   <- vapply(anos_u, function(a) sm[anos == a][1L], numeric(1))
-
+  
   fin_a <- .calcular_financeiro(
     adm_pcd = soma("Entrada_Adm_PCD"), adm_ido = soma("Entrada_Adm_IDOSO"),
     jud_pcd = soma("Entrada_Jud_PCD"), jud_ido = soma("Entrada_Jud_IDOSO"),
@@ -176,7 +183,7 @@ gerar_relatorio_atuarial <- function(
     fis_pcd = soma("Total_fisico_PCD"), fis_ido = soma("Total_fisico_Idoso"),
     sm = sm_a, taxa_juros = taxa_juros, ic = ic
   )
-
+  
   fisico_a <- data.frame(
     Ano = anos_u,
     Estoque_PCD = ultimo("Estoque_Ativo_PCD"),
@@ -192,7 +199,7 @@ gerar_relatorio_atuarial <- function(
     Meses = as.integer(vapply(anos_u, function(a) sum(anos == a), numeric(1)))
   )
   resumo_detalhes <- tibble::as_tibble(cbind(fisico_a, fin_a, meses_a))
-
+  
   # --- 4. resumo (dois blocos) ------------------------------------------------
   resumo_fisico_financeiro <- tibble::tibble(
     Ano = resumo_detalhes$Ano,
@@ -205,14 +212,14 @@ gerar_relatorio_atuarial <- function(
     IC_inferior_BPC = resumo_detalhes$IC_inferior,
     IC_Superior_BPC = resumo_detalhes$IC_Superior
   )
-
+  
   resumo_entradas <- resumo_detalhes$Entradas_adm_BPC +
     resumo_detalhes$Entradas_jud_BPC
   resumo_saidas <- resumo_detalhes$Saidas_obito_BPC +
     resumo_detalhes$Saida_Revisao_BPC + resumo_detalhes$Saidas_outras_BPC
   razao <- resumo_saidas / resumo_entradas
   razao[!is.finite(razao)] <- 0   # equivalente ao IFERROR(..., 0) do Excel
-
+  
   resumo_entradas_saidas <- tibble::tibble(
     Ano = resumo_detalhes$Ano,
     Entradas_adm_BPC = resumo_detalhes$Entradas_adm_BPC,
@@ -224,7 +231,7 @@ gerar_relatorio_atuarial <- function(
     Resumo_Saidas = resumo_saidas,
     Razao_S_E = razao
   )
-
+  
   relatorio <- list(
     estoque_mensal_detalhado = tibble::as_tibble(e),
     planilha1 = planilha1,
@@ -232,12 +239,12 @@ gerar_relatorio_atuarial <- function(
     resumo_fisico_financeiro = resumo_fisico_financeiro,
     resumo_entradas_saidas = resumo_entradas_saidas
   )
-
+  
   if (!is.null(caminho_xlsx)) {
     .exportar_relatorio_xlsx(relatorio, caminho_xlsx)
     message("Relatorio gravado em: ", caminho_xlsx)
   }
-
+  
   relatorio
 }
 
@@ -257,21 +264,21 @@ gerar_relatorio_atuarial <- function(
   ret_jud_ido <- jud_ido * tmc_jud_ido * sm
   ret_adm_bpc <- ret_adm_pcd + ret_adm_ido
   ret_jud_bpc <- ret_jud_pcd + ret_jud_ido
-
+  
   jur_adm_pcd <- ret_adm_pcd * taxa_juros
   jur_adm_ido <- ret_adm_ido * taxa_juros
   jur_jud_pcd <- ret_jud_pcd * taxa_juros
   jur_jud_ido <- ret_jud_ido * taxa_juros
   jur_adm_bpc <- ret_adm_bpc * taxa_juros
   jur_jud_bpc <- ret_jud_bpc * taxa_juros
-
+  
   total_pcd <- fis_pcd * sm +
     (ret_adm_pcd + ret_jud_pcd + jur_adm_pcd + jur_jud_pcd)
   total_ido <- fis_ido * sm +
     (ret_adm_ido + ret_jud_ido + jur_adm_ido + jur_jud_ido)
   total_bpc <- (fis_pcd + fis_ido) * sm +
     (ret_adm_bpc + ret_jud_bpc + jur_adm_bpc + jur_jud_bpc)
-
+  
   data.frame(
     Retroativo_adm_PCD = ret_adm_pcd,
     Retroativo_adm_Idoso = ret_adm_ido,
@@ -311,9 +318,9 @@ gerar_relatorio_atuarial <- function(
   if (!dir.exists(dirname(caminho))) {
     stop("A pasta de destino nao existe: ", dirname(caminho), call. = FALSE)
   }
-
+  
   wb <- openxlsx::createWorkbook()
-
+  
   # Aba 'resumo': dois blocos, um abaixo do outro
   bloco1 <- as.data.frame(relatorio$resumo_fisico_financeiro)
   names(bloco1) <- c("Ano", "Estoque_PCD (dez)", "Estoque_idoso  (dez)",
@@ -324,7 +331,7 @@ gerar_relatorio_atuarial <- function(
                      "Saidas_obito_BPC", "Saida_Revisao_BPC",
                      "Saidas_outras_BPC", "Resumo_Entradas", "Resumo_Saidas",
                      "Razao_S/E")
-
+  
   openxlsx::addWorksheet(wb, "resumo")
   openxlsx::writeData(wb, "resumo", "RESUMO FISICO-FINANCEIRO",
                       startRow = 1, startCol = 1)
@@ -334,18 +341,18 @@ gerar_relatorio_atuarial <- function(
                       startRow = linha_bloco2, startCol = 1)
   openxlsx::writeData(wb, "resumo", bloco2,
                       startRow = linha_bloco2 + 1L, startCol = 1)
-
+  
   openxlsx::addWorksheet(wb, "resumo_detalhes")
   openxlsx::writeData(wb, "resumo_detalhes",
                       .rotular_reais(relatorio$resumo_detalhes))
-
+  
   openxlsx::addWorksheet(wb, "Planilha1")
   openxlsx::writeData(wb, "Planilha1", .rotular_reais(relatorio$planilha1))
-
+  
   openxlsx::addWorksheet(wb, "Estoque_Mensal_Detalhado")
   openxlsx::writeData(wb, "Estoque_Mensal_Detalhado",
                       as.data.frame(relatorio$estoque_mensal_detalhado))
-
+  
   openxlsx::saveWorkbook(wb, caminho, overwrite = TRUE)
   invisible(caminho)
 }

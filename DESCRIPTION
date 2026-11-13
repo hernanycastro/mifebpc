@@ -1,13 +1,15 @@
 Package: mifebpc
 Title: Motor Integrado De Projeção Operacional Da Fila e Atuarial Do BPC
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: 
     person("Hernany", "Castro", , "hernany1@gmail.com", role = c("aut", "cre"))
 Maintainer: Hernany Castro <hernany1@gmail.com>
 Description: Implementa a arquitetura de projeção agregada para o Benefício de
     Prestação Continuada (BPC), combinando modelagem de fila via aprendizado de
     máquina, projeção demográfica atuarial e decomposição financeira de impacto
-    físico e do salário-mínimo.
+    físico e do salário-mínimo. A projeção de concessões usa florestas
+    aleatórias, conforme James, Witten, Hastie e Tibshirani (2021)
+    <doi:10.1007/978-1-0716-1418-1>.
 License: GPL (>= 3)
 Language: pt-BR
 Encoding: UTF-8
@@ -29,6 +31,7 @@ Imports:
     zoo
 Suggests: 
     knitr,
+    curl,
     rmarkdown,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3

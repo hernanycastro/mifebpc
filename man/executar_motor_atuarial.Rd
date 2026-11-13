@@ -57,15 +57,20 @@ diretamente de \code{\link[=projetar_fila_bpc]{projetar_fila_bpc()}} (\verb{Con_
 um número entre 0 e 1, as concessões totais (\verb{Proj_Con_*}) são divididas
 com esse peso fixo (comportamento anterior, com 0,578).
 \item O estoque ativo parte da âncora (\code{estoques_ancora}); a distribuição
-por idade usada para calcular óbitos vem do último mês do CSV de estoque.
+por idade usada para calcular óbitos vem do mês de referência do CSV de
+estoque (ver \code{mes_ref_estoque}).
 }
 }
 \examples{
-\dontrun{
-  df_tabua <- consultar_parametros_tabua(ano_filtro = 2025)
-  dt_macro <- obter_dados_macro()
-  df_fila <- projetar_fila_bpc(dt_macro = dt_macro, horizonte_meses = 12L)
-  df_atuarial <- executar_motor_atuarial(df_final_engine = df_fila)
-  # gerar_relatorio_atuarial(...)
-}
+# Base macro sintética (sem internet), no período do histórico da fila
+dt_macro <- data.frame(
+  Data = seq(as.Date("2023-01-01"), as.Date("2026-09-01"), by = "month"),
+  ipca = rep(c(0.3, 0.5, 0.4), 15),
+  taxa_desemprego = rep(c(7.5, 7.0, 6.5), 15),
+  pop_idosa = 32e6,
+  taxa_informalidade = 38
+)
+df_fila <- projetar_fila_bpc(dt_macro = dt_macro, horizonte_meses = 6L)
+df_atuarial <- executar_motor_atuarial(df_final_engine = df_fila)
+head(df_atuarial)
 }

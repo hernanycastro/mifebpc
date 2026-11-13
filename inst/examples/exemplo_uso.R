@@ -119,7 +119,7 @@ resultado_financeiro$impactos_var
 rel <- gerar_relatorio_atuarial(
   df_atuarial,
   tabela_sm = tabela_sm_vigente,
-  caminho_xlsx = "relatorio.xlsx"
+  caminho_xlsx = tempfile(fileext = ".xlsx")
 )
 
 # ---------------------------------------------------------------------

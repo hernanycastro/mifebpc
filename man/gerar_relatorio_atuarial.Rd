@@ -33,8 +33,9 @@ Uma lista com cinco tabelas (tibbles): \code{estoque_mensal_detalhado},
 \description{
 Reproduz, a partir do fluxo atuarial mensal, as abas do relatório em Excel
 \code{Estoque_Mensal_Detalhado}, \code{Planilha1}, \code{resumo_detalhes} e \code{resumo}.
-A aba \code{resumo_financeiro} (que depende de valores executados, não
-disponíveis no pacote) não está incluída.
+A aba \code{resumo_financeiro} (que depende de valores executados) não está
+incluída; os valores executados podem ser consultados com
+\code{\link[=consultar_valores_executados]{consultar_valores_executados()}}.
 }
 \details{
 Fórmulas (todas por espécie PCD/Idoso; BPC = PCD + Idoso):
@@ -67,14 +68,20 @@ e a razão S/E.)
 }
 }
 \examples{
-\donttest{
-dt_macro <- obter_dados_macro()
-df_fila <- projetar_fila_bpc(dt_macro = dt_macro)
-df_atuarial <- executar_motor_atuarial(df_fila)
+# Base macro sintética (sem internet), no período do histórico da fila
+dt_macro <- data.frame(
+  Data = seq(as.Date("2023-01-01"), as.Date("2026-09-01"), by = "month"),
+  ipca = rep(c(0.3, 0.5, 0.4), 15),
+  taxa_desemprego = rep(c(7.5, 7.0, 6.5), 15),
+  pop_idosa = 32e6,
+  taxa_informalidade = 38
+)
+df_fila <- projetar_fila_bpc(dt_macro = dt_macro, horizonte_meses = 6L)
+df_atuarial <- executar_motor_atuarial(df_final_engine = df_fila)
+
 rel <- gerar_relatorio_atuarial(
   df_atuarial,
   caminho_xlsx = tempfile(fileext = ".xlsx")
 )
 rel$resumo_fisico_financeiro
-}
 }

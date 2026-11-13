@@ -13,7 +13,6 @@ Um \code{tibble} com as expectativas de revisao por periodo/especie.
 Inspeciona o arquivo de expectativa de revisoes cadastrais nativo do pacote.
 }
 \examples{
-\dontrun{
-  df_rev <- consultar_parametros_revisao()
-}
+df_rev <- consultar_parametros_revisao()
+head(df_rev)
 }

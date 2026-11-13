@@ -18,7 +18,6 @@ Um \code{tibble} contendo os valores executados por competencia.
 Le e filtra o arquivo de historico financeiro executado armazenado no pacote.
 }
 \examples{
-\dontrun{
-  df_exec <- consultar_valores_executados(data_inicio = "2026-01-01")
-}
+df_exec <- consultar_valores_executados(data_inicio = "2026-01-01")
+df_exec
 }

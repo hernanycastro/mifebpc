@@ -13,7 +13,6 @@ Um \code{tibble} contendo o historico agregado.
 Le e retorna o historico agregado de quadrantes armazenado no pacote.
 }
 \examples{
-\dontrun{
-  df_quadrantes <- consultar_historico_quadrantes()
-}
+df_quadrantes <- consultar_historico_quadrantes()
+head(df_quadrantes)
 }

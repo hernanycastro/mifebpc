@@ -16,7 +16,6 @@ Um \code{tibble} com a estrutura da tabua biometrica.
 Inspeciona os dados da tabua anualizada utilizada nas projecoes de obito.
 }
 \examples{
-\dontrun{
-  df_tabua <- consultar_parametros_tabua(ano_filtro = 2026)
-}
+df_tabua <- consultar_parametros_tabua(ano_filtro = 2025)
+head(df_tabua)
 }

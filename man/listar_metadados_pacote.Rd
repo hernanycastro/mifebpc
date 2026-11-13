@@ -14,7 +14,5 @@ Retorna uma lista com o panorama dos arquivos e parametros disponiveis no pacote
 garantindo a seguranca ao omitir caminhos absolutos do sistema de arquivos.
 }
 \examples{
-\dontrun{
-  resumo <- listar_metadados_pacote()
-}
+listar_metadados_pacote()
 }

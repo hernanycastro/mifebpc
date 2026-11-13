@@ -4,7 +4,7 @@
 \alias{obter_dados_macro}
 \title{Coleta e Prepara Indicadores Conjunturais e Macro}
 \usage{
-obter_dados_macro(data_inicio = "2023-01-01", pop_idosa_base = 32000000)
+obter_dados_macro(data_inicio = "2023-01-01", pop_idosa_base = 3.2e+07)
 }
 \arguments{
 \item{data_inicio}{Data inicial para a série temporal do BCB (formato
@@ -14,7 +14,9 @@ obter_dados_macro(data_inicio = "2023-01-01", pop_idosa_base = 32000000)
 }
 \value{
 Um tibble com os indicadores macroeconômicos mensais: \code{Data}, \code{ipca},
-\code{taxa_desemprego}, \code{pop_idosa} e \code{taxa_informalidade}.
+\code{taxa_desemprego}, \code{pop_idosa} e \code{taxa_informalidade}. Se o Banco Central
+estiver indisponível ou não retornar dados, emite uma mensagem e devolve
+\code{NULL} (invisível).
 }
 \description{
 Obtém do Banco Central (SGS) o IPCA mensal e a taxa de desocupação e monta a
@@ -28,6 +30,10 @@ série histórica real incorporada.
 \item \code{taxa_informalidade} é uma aproximação linear da taxa de desocupação.
 \item Valores ausentes ao final das séries são preenchidos com o último
 valor observado.
+\item A função depende de conexão com a internet. Se o Banco Central
+estiver indisponível, ela não gera erro: emite uma mensagem e devolve
+\code{NULL}. Verifique o resultado com \code{is.null()} antes de passá-lo a
+\code{\link[=projetar_fila_bpc]{projetar_fila_bpc()}}.
 }
 }
 \examples{

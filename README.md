@@ -1,67 +1,102 @@
 # mifebpc: Modelo Atuarial e Projeção do BPC 📊🏛️
 
-[![R-CMD-check](https://github.com/hernanycastro/mifebpc/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/hernanycastro/mifebpc) [![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](https://github.com/hernanycastro/mifebpc/releases/tag/v0.1.0) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![R-CMD-check](https://github.com/hernanycastro/mifebpc/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/hernanycastro/mifebpc/actions/workflows/R-CMD-check.yaml)
+[![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
-O **`mifebpc`** é um pacote em R desenvolvido para o cálculo atuarial, projeção da fila de espera, análise macroeconómica e decomposição de impacto financeiro do **Benefício de Prestação Continuada (BPC)**. A ferramenta integra rigor metodológico, padrões de desenvolvimento robustos e um módulo seguro de auditoria e consulta de parâmetros.
+O **`mifebpc`** é um pacote em R para o cálculo atuarial, a projeção da fila de
+espera, a análise macroeconômica e a decomposição do impacto financeiro do
+**Benefício de Prestação Continuada (BPC)**. Inclui também um módulo de consulta
+aos dados históricos e aos parâmetros usados nas projeções.
 
-------------------------------------------------------------------------
+## 🚀 Principais funcionalidades
 
-\## 🚀 Principais Funcionalidades
+O pacote está organizado em um pipeline modular:
 
-O pacote estrutura-se num pipeline modular completo:
+- **Consulta e auditoria:** inspeção dos metadados, do histórico da fila, dos
+  quadrantes de estoque, das expectativas de revisão, da tábua biométrica e dos
+  valores executados (`consultar_*()` e `listar_metadados_pacote()`).
+- **Macro:** coleta do IPCA e da taxa de desocupação no Banco Central do Brasil
+  (`obter_dados_macro()`).
+- **Fila:** projeção das concessões administrativas e judiciais, com florestas
+  aleatórias, e do tempo médio de concessão (`projetar_fila_bpc()`).
+- **Atuarial:** projeção mensal de entradas, saídas e estoque ativo por espécie
+  (`executar_motor_atuarial()`).
+- **Financeira:** custo anual e decomposição entre efeito físico e efeito do
+  salário mínimo (`calcular_impactos_financeiros()`).
+- **Relatório:** tabelas físico-financeiras e exportação para Excel
+  (`gerar_relatorio_atuarial()`).
 
-\* **Fase 0 (Consulta e Auditoria):** Módulo seguro para inspeção de parâmetros, tabelas e histórico, mascarando caminhos absolutos e garantindo rastreabilidade.
+## 📦 Instalação
 
-\* **Fase Macro:** Obtenção e tratamento de variáveis macroeconómicas para as projeções atuariais.
+A versão em desenvolvimento pode ser instalada a partir do GitHub:
 
-\* **Fase Fila:** Modelação e projeção da fila de requerimentos e dinâmica de concessões do BPC.
+```r
+# Instalar o pacote remotes, se necessário
+if (!requireNamespace("remotes", quietly = TRUE)) {
+  install.packages("remotes")
+}
 
-\* **Fase Atuarial:** Motor de cálculo e projeção populacional e atuarial de longo prazo.
+remotes::install_github("hernanycastro/mifebpc")
+```
 
-\* **Fase Financeira:** Decomposição de preço versus volume e impactos financeiros orçamentários.
+## 💡 Exemplo rápido
 
-\* **Fase Relatório:** Geração automatizada de relatórios gerenciais e técnicos integrados.
-
-------------------------------------------------------------------------
-
-\## 📦 Instalação
-
-Atualmente, o pacote pode ser instalado diretamente do GitHub utilizando o pacote `remotes`:
-
-\`\`\`r \# Instalar o pacote remotes se necessário if (!requireNamespace("remotes", quietly = TRUE)) { install.packages("remotes") }
-
-# 💡 Exemplo Rápido de Utilização
-
-Abaixo encontra-se um exemplo básico de como iniciar a inspeção e execução do pipeline atuarial:
-
+```r
 library(mifebpc)
 
-**1. Consultar metadados e parâmetros iniciais (Módulo de Consulta - Fase 0)**
-
+# 1. Consultar metadados e dados históricos incluídos no pacote
 listar_metadados_pacote()
+df_hist_fila <- consultar_historico_fila(especie = "87", data_inicio = "2024-01-01")
 
-**2. Executar o motor atuarial principal**
+# 2. Obter os indicadores macroeconômicos (requer internet).
+#    Se o Banco Central estiver indisponível, a função devolve NULL.
+dt_macro <- obter_dados_macro()
 
-(Certifique-se de carregar os dados de entrada necessários do seu ambiente)
+if (!is.null(dt_macro)) {
+  # 3. Projetar a fila para os próximos 12 meses
+  df_fila <- projetar_fila_bpc(dt_macro = dt_macro, horizonte_meses = 12L)
 
-resultado_atuarial \<- executar_motor_atuarial(dados = meus_dados)
+  # 4. Executar o motor atuarial
+  df_atuarial <- executar_motor_atuarial(df_final_engine = df_fila)
 
-Para uma introdução detalhada a todas as fases e fluxos de trabalho, consulte a vignette integrada no pacote:
+  # 5. Calcular os impactos financeiros
+  tabela_sm <- tibble::tibble(Ano = 2026:2027, SM = c(1621, 1741))
+  impactos <- calcular_impactos_financeiros(df_atuarial, tabela_sm = tabela_sm)
+  impactos$impactos_var
 
+  # 6. Gerar o relatório em Excel
+  rel <- gerar_relatorio_atuarial(
+    df_atuarial,
+    tabela_sm = tabela_sm,
+    caminho_xlsx = file.path(tempdir(), "relatorio.xlsx")
+  )
+  rel$resumo_fisico_financeiro
+}
+```
+
+Para uma introdução a todas as fases, consulte a vignette do pacote:
+
+```r
 vignette("mifebpc-introducao", package = "mifebpc")
+```
 
-## 🧪 Qualidade e Confiabilidade
+## 🧪 Qualidade
 
-O `mifebpc` segue rigorosos padrões de desenvolvimento em R, contando com:
+- Testes automatizados com `testthat`, executáveis sem conexão com a internet.
+- Documentação de todas as funções exportadas, com exemplos, via `roxygen2`.
 
-- **0 Erros, 0 Avisos e 0 Notas** no `devtools::check()`.
+## 📚 Referência
 
-- Cobertura de testes unitários automatizados via `testthat`.
+James, G., Witten, D., Hastie, T. e Tibshirani, R. (2021). *An Introduction to
+Statistical Learning: With Applications in R* (2ª ed.). Springer.
+<https://doi.org/10.1007/978-1-0716-1418-1>
 
-- Documentação completa de todas as funções e fluxos via `roxygen2`.
+## 👥 Autoria e colaboração
 
-## 👥 Autoria e Colaboração
+- **Autor e desenvolvedor:** Hernany Gomes de Castro
+- Sugestões e relatos de problemas são bem-vindos nas
+  [*issues* do repositório](https://github.com/hernanycastro/mifebpc/issues).
 
-- **Autor / Desenvolvedor:** Hernany Gomes de Castro
+## 📄 Licença
 
-- Contribuições, sugestões e reporte de problemas são bem-vindos através das [*Issues* do repositório](https://www.google.com/search?q=https://github.com/hernanycastro/mifebpc/issues).
+GPL (>= 3).

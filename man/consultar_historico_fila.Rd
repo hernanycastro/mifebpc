@@ -7,20 +7,23 @@
 consultar_historico_fila(especie = NULL, data_inicio = NULL, data_fim = NULL)
 }
 \arguments{
-\item{especie}{Caractere opcional para filtrar por especie ("87" para PCD, "88" para Idoso, ou \code{NULL} para ambas).}
+\item{especie}{Caractere opcional: "87" mantem apenas as colunas de PCD,
+"88" apenas as de Idoso, e \code{NULL} (padrao) mantem todas.}
 
-\item{data_inicio}{Data inicial no formato "AAAA-MM-DD" ou \code{NULL} para ignorar.}
+\item{data_inicio}{Data inicial (coluna \code{mes_index}) no formato "AAAA-MM-DD"
+ou \code{NULL} para ignorar.}
 
-\item{data_fim}{Data final no formato "AAAA-MM-DD" ou \code{NULL} para ignorar.}
+\item{data_fim}{Data final (coluna \code{mes_index}) no formato "AAAA-MM-DD" ou
+\code{NULL} para ignorar.}
 }
 \value{
-Um \code{tibble} contendo o historico filtrado.
+Um \code{tibble} com uma linha por mes (\code{mes_index}) e as colunas do
+historico da fila, filtradas conforme os argumentos.
 }
 \description{
 Le e filtra o arquivo historico de fila processada armazenado no pacote.
 }
 \examples{
-\dontrun{
-  df_hist_fila <- consultar_historico_fila(especie = "87", data_inicio = "2024-01-01")
-}
+df_hist_fila <- consultar_historico_fila(especie = "87", data_inicio = "2024-01-01")
+head(df_hist_fila)
 }
