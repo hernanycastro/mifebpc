@@ -19,11 +19,14 @@ This is a resubmission (now version 0.2.0). In response to the review, I have:
 
 ## Test environments
 * Windows 11 x64 (build 26100), R 4.6.0 (2026-04-24 ucrt)
+* win-builder (Windows Server 2022 x64), R-devel (2026-11-12 r90881 ucrt)
+* GitHub Actions (check-standard): Windows, macOS, Ubuntu
 
 ## R CMD check results
-0 errors | 0 warnings | 0 note
+0 errors | 0 warnings | 1 note
 
 * This is a new submission.
+
 ## Test environments
 * Windows 11 x64 (build 26100), R 4.6.0 (2026-04-24 ucrt)
 
