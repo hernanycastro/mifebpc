@@ -93,7 +93,7 @@ tapply(df_atuarial$Estoque_Ativo, df_atuarial$especie, range)
 # da projeção (estendida até 2033, permitindo customizações por ano).
 tabela_sm_vigente <- tibble::tibble(
   Ano = 2026:2033,
-  SM = c(1621, 1741, 1854, 1956, 2066, 2180, 2300, 2420)
+  SM = c(1621, 1743, 1854, 1956, 2066, 2180, 2300, 2420)
 )
 
 # ---------------------------------------------------------------------

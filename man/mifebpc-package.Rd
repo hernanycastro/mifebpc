@@ -4,9 +4,9 @@
 \name{mifebpc-package}
 \alias{mifebpc}
 \alias{mifebpc-package}
-\title{mifebpc: Motor Integrado De Projeção Operacional Da Fila e Atuarial Do BPC}
+\title{mifebpc: Integrated Projection Engine for BPC Benefit Queue and Actuarial Flows}
 \description{
-Implementa a arquitetura de projeção agregada para o Benefício de Prestação Continuada (BPC), combinando modelagem de fila via aprendizado de máquina, projeção demográfica atuarial e decomposição financeira de impacto físico e do salário-mínimo. A projeção de concessões usa florestas aleatórias, conforme James, Witten, Hastie e Tibshirani (2021) \doi{10.1007/978-1-0716-1418-1}.
+Implements an aggregated projection architecture for Brazil's BPC continuous cash benefit ('Benefício de Prestação Continuada'), combining machine-learning-based queue modelling, actuarial demographic projection, and financial decomposition of physical and minimum-wage impacts. The projection of benefit concessions uses random forests, following James, Witten, Hastie and Tibshirani (2021) \doi{10.1007/978-1-0716-1418-1}.
 }
 \author{
 \strong{Maintainer}: Hernany Castro \email{hernany1@gmail.com}
